@@ -1,3 +1,6 @@
+> **Superseded on 2026-12-26** by `docs/studio/PRD.md`. This brief describes
+> the v1 browser mixer, which stays live at `/`. Kept for history.
+
 # Personal DJ — Product Brief
 
 ## One-liner
