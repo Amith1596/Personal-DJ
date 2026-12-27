@@ -160,7 +160,7 @@ class Separator(Protocol):
 | Role | Candidate | Why | Licence note |
 |---|---|---|---|
 | Vocals | Mel-Band or BS RoFormer checkpoint | Best published vocal quality | Many checkpoints are non-commercial |
-| Drums, bass, melody | htdemucs via an MLX build | Same model as today, far faster on Apple Silicon | Code MIT, weights licence unclear |
+| All four (default, decision 001) | htdemucs_ft via demucs-mlx 1.6.1 | 2.5 to 3.7 times faster than PyTorch on an M1 | Code MIT. Weights by Meta, licence still to be verified |
 | Drums, bass, melody | SCNet | Smaller and faster on CPU | Code MIT, check weights |
 | Kick, snare, hats | DrumSep community model | Only packaged option for drum parts | Unchecked |
 
@@ -212,6 +212,13 @@ bass) over another, the target shows green for Camelot distance 0 to 1,
 amber for 2, red for 3 or more. On drop, a shift of 1 or 2 semitones is
 applied automatically when it brings the distance to 0 or 1. Drum layers
 show no cue.
+
+**Loops and bridges (Open, M5).** A loop is a note pattern rendered once to
+audio, then treated as an ordinary clip, so preview and export stay identical.
+The working test lives on `spike/make-a-loop`. What it measured on 2026-12-27:
+rendered kicks land within 3 ms of both songs' beats. On four real songs tempo
+was consistent, but beat 1 of the bar was inconsistent in 5 of 8 checks. The
+interface therefore needs a way to shift the beat grid by hand.
 
 ## 6. Coach rules (v1 set)
 
