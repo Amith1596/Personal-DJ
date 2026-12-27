@@ -160,7 +160,7 @@ class Separator(Protocol):
 | Role | Candidate | Why | Licence note |
 |---|---|---|---|
 | Vocals | Mel-Band or BS RoFormer checkpoint | Best published vocal quality | Many checkpoints are non-commercial |
-| Drums, bass, melody | htdemucs via an MLX build | Same model as today, far faster on Apple Silicon | Code MIT, weights licence unclear |
+| All four (default, decision 001) | htdemucs_ft via demucs-mlx 1.6.1 | 2.5 to 3.7 times faster than PyTorch on an M1 | Code MIT. Weights by Meta, licence still to be verified |
 | Drums, bass, melody | SCNet | Smaller and faster on CPU | Code MIT, check weights |
 | Kick, snare, hats | DrumSep community model | Only packaged option for drum parts | Unchecked |
 

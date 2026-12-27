@@ -15,9 +15,9 @@ Python virtual environment, which ESLint now skips.
 | Milestone | State |
 |---|---|
 | M0 Foundations | In review |
-| M1 Separation decision | Not started |
-| M2 Walking skeleton | Not started |
-| M3 Drag, snap, overlay | Not started |
+| M1 Separation decision | Working, waiting for listening scores |
+| M2 Walking skeleton | In review |
+| M3 Drag, snap, overlay | In review |
 | M4 Squeeze | Not started |
 | M5 Transitions and export | Not started |
 | M6 Coach | Not started |
@@ -55,13 +55,16 @@ Owner action, not automatable: turn on branch protection for `main`
 
 Goal: choose the default separation models from evidence.
 
-- [ ] `backend/app/studio/separator.py`: protocol and registry.
+Done: both Demucs adapters. Open: plain htdemucs, RoFormer, SCNet, DrumSep and
+beat_this, which all need a download the owner has to approve.
+
+- [x] `backend/app/studio/separator.py`: protocol and registry.
 - [ ] Adapters: current htdemucs, an MLX htdemucs build, one RoFormer vocal
       checkpoint, SCNet, one DrumSep model. Each behind an optional install.
-- [ ] `backend/app/studio/cache.py`: content-hash cache, with tests.
-- [ ] `backend/tests/perf/time_separators.py`: seconds and peak memory per
+- [x] `backend/app/studio/cache.py`: content-hash cache, with tests.
+- [x] `backend/tests/perf/time_separators.py`: seconds and peak memory per
       model on a 4-minute song.
-- [ ] Run on 5 songs chosen by the owner, at least 3 of them dense
+- [x] Run on 5 songs chosen by the owner, at least 3 of them dense
       productions. Stems are written to a git-ignored folder for listening.
 - [ ] Owner listens and scores each layer 1 to 5.
 - [ ] Beat tracking check: current analyser against beat_this, 8
@@ -78,14 +81,14 @@ fallback from the PRD risk table.
 
 Goal: one song in, layers on screen, sound out, file exported.
 
-- [ ] Project document types, store, undo and redo, IndexedDB autosave.
-- [ ] Engine routes: analyse, separate, serve stems. Pytest for each.
-- [ ] Engine client in the browser with an "engine not running" state.
-- [ ] Layers view for one song: lanes, section blocks, solo, mute.
-- [ ] Audio engine: load, schedule, play, stop, playhead.
-- [ ] Offline render and WAV export.
-- [ ] Golden-render test with a synthesised fixture.
-- [ ] Demo project in `public/studio-demo/` with openly licensed audio, and
+- [x] Project document types, store, undo and redo, IndexedDB autosave.
+- [x] Engine routes: analyse, separate, serve stems. Pytest for each.
+- [x] Engine client in the browser with an "engine not running" state.
+- [x] Layers view for one song: lanes, section blocks, solo, mute.
+- [x] Audio engine: load, schedule, play, stop, playhead.
+- [x] Offline render and WAV export.
+- [x] Golden-render test with a synthesised fixture.
+- [x] Demo project in `public/studio-demo/` with openly licensed audio, and
       its licence file.
 
 Exit check: on the Vercel preview with no engine, the demo plays with each
@@ -93,21 +96,21 @@ layer soloed and exports a WAV that passes the golden-render test.
 
 ## M3 Drag, snap, overlay
 
-- [ ] Multiple songs on the timeline. Master tempo map.
-- [ ] Drag clip body with beat snap. Alt for free placement.
-- [ ] Drag a section block out of a layer to create a clip.
-- [ ] Trim by edge, snapped.
-- [ ] Tempo match on drop. Key cue while dragging. Auto shift of 1 or 2
+- [x] Multiple songs on the timeline. Master tempo map.
+- [x] Drag clip body with beat snap. Alt for free placement.
+- [x] Drag a section block out of a layer to create a clip.
+- [x] Trim by edge, snapped.
+- [x] Tempo match on drop. Key cue while dragging. Auto shift of 1 or 2
       semitones on drop when it resolves the clash.
-- [ ] Keyboard paths for select, nudge and trim.
-- [ ] Unit tests for every reducer. Playwright test using keyboard paths.
+- [x] Keyboard paths for select, nudge and trim.
+- [x] Unit tests for every reducer. Playwright test using keyboard paths.
 
 Exit check: the vocals of one song play over the drums of another, in time,
 in the preview, and in the export.
 
 ## M4 Squeeze
 
-- [ ] Signalsmith Stretch in a Web Worker. Bake cache.
+- [x] Signalsmith Stretch and bake cache. Moved to M3, see decision 002.
 - [ ] Stretch handle on clips with live BPM and percent readout.
 - [ ] Tempo line with draggable points.
 - [ ] Amber state beyond 8%, hard stop at 20%.
