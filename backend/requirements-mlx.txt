@@ -1,0 +1,3 @@
+# Optional, Apple Silicon only. About twice as fast as PyTorch on an M1.
+# Code: MIT (ssmall256/demucs-mlx). Weights: converted from Meta's Demucs.
+demucs-mlx==1.6.1

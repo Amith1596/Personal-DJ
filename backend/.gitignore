@@ -29,3 +29,6 @@ separated/
 
 # OS
 .DS_Store
+
+# Studio: separated songs and analysis
+.cache/
