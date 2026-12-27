@@ -125,6 +125,13 @@ pitch-shifted clips.
 - [ ] MP3 export (decide encoder, record the decision).
 - [ ] "Perform it" export with `cue-sheet.md`.
 - [ ] Project file export and import.
+- [ ] Loop clips: pads, step grid and presets, placed on the timeline as
+      clips. Logic comes from the tested `spike/make-a-loop` branch.
+- [ ] Bridges: ranked suggestions between two songs, from the same branch.
+- [ ] Sound catalogue: synth and bass presets, effect controls, made-in-code
+      foley, and the user's own files. Sources and licences recorded.
+- [ ] Licence decision: Strudel and `essentia.js` are both AGPL-3.0 and the
+      repo has no licence file. Settle this before Strudel ships in the app.
 
 Exit check: a 5-song, 15-minute set is built end to end by the owner,
 exported, copied to a USB stick, and played on real equipment or a
@@ -157,7 +164,6 @@ Exit check: 3 of 3 testers finish in 10 minutes or less.
 
 - rekordbox XML export.
 - In-browser separation on WebGPU, after an independent benchmark.
-- Sample lane for risers and impacts.
 - Language-model assistant that reads the project document.
 
 ## Mapping from the old backlog
@@ -169,7 +175,7 @@ Exit check: 3 of 3 testers finish in 10 minutes or less.
 | Stem caching and render speed | M1 |
 | Frontend upload flow | M2 engine client |
 | Equal-power crossfade | M5 blend recipe |
-| Transition FX | Later, sample lane |
+| Transition FX | M5 sound catalogue |
 | Analysis caching | M1 cache |
 | UI error handling | M2 engine states |
 | Wire auto mode to backend | Dropped. Auto two-song mixing is no longer the product |
