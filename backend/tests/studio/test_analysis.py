@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from app.studio import analysis
 from app.studio.analysis import SR, beat_grid, sections
 
 
@@ -50,6 +51,14 @@ def test_off_beat_lock_is_corrected():
     assert np.median([np.abs(beats - t).min() for t in truth]) < 0.010
 
 
+def test_the_whole_song_outvotes_a_misleading_window(monkeypatch):
+    audio, truth = song(120, 60, 0.4)
+    real = analysis._anchor
+    monkeypatch.setattr(analysis, "_anchor", lambda *a: (real(*a)[0], real(*a)[1] + 0.25))
+    beats, _ = beat_grid(audio, rough_from(truth, 0))
+    assert np.median([np.abs(beats - t).min() for t in truth]) < 0.010
+
+
 def test_a_song_that_drifts_is_followed():
     audio, truth = song(110, 90, 0.2, drift=0.01)
     beats, _ = beat_grid(audio, rough_from(truth, 0))
@@ -65,3 +74,12 @@ def test_sections_cover_the_song_and_sit_on_bars():
     assert all(a["endSec"] == b["startSec"] for a, b in zip(found, found[1:]))
     assert any(abs(s["startSec"] - 32) < 0.05 for s in found)
     assert found[0]["label"] == "intro"
+
+
+def test_camelot_knows_every_spelling():
+    from app.services.mix_planner import CAMELOT_MAP
+
+    for (tonic, scale), code in CAMELOT_MAP.items():
+        assert analysis.camelot(tonic, scale) == code
+    assert analysis.camelot("C#", "minor") == analysis.camelot("Db", "minor") == "12A"
+    assert analysis.camelot("Cb", "major") == "1B"

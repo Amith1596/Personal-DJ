@@ -214,7 +214,19 @@ def beat_grid(audio: np.ndarray, rough: np.ndarray) -> tuple[np.ndarray, int]:
     period, offset = _anchor(every, kick, best)
     anchor = offset + round((best[len(best) // 2] - offset) / period) * period
     beats = _track(every, period, anchor, duration)
+    # One window can mislead, so let the kicks of the whole song confirm it.
+    step = float(np.median(np.diff(beats)))
+    if _strength(kick, beats + step / 2) > 1.15 * _strength(kick, beats):
+        beats = beats + step / 2 if beats[0] < step / 2 else beats - step / 2
+        beats = beats[(beats >= 0) & (beats < duration)]
     return beats, bar_phase(audio, low, mid, beats)
+
+
+def camelot(tonic: str, scale: str) -> str:
+    """Wheel position for any spelling. Up a fifth is one step, C major is 8B."""
+    pitch = "C D EF G A B".index(tonic[0]) + {"#": 1, "b": -1}.get(tonic[1:], 0)
+    major = pitch if scale == "major" else pitch + 3
+    return f"{(major * 7 + 7) % 12 + 1}{'B' if scale == 'major' else 'A'}"
 
 
 def analyse(path: str) -> dict:
@@ -222,8 +234,6 @@ def analyse(path: str) -> dict:
 
     essentia.log.infoActive = essentia.log.warningActive = False
     import essentia.standard as es
-
-    from ..services.mix_planner import CAMELOT_MAP
 
     audio = es.MonoLoader(filename=path, sampleRate=SR)()
     duration = len(audio) / SR
@@ -240,7 +250,7 @@ def analyse(path: str) -> dict:
     return {
         "durationSec": round(duration, 3),
         "bpm": round(60 / float(np.median(np.diff(beats))), 2),
-        "key": {"tonic": tonic, "scale": scale, "camelot": CAMELOT_MAP.get((tonic, scale), "1A")},
+        "key": {"tonic": tonic, "scale": scale, "camelot": camelot(tonic, scale)},
         "keyStrength": round(float(strength), 2),
         "beats": np.round(beats, 4).tolist(),
         "downbeats": np.round(downbeats, 4).tolist(),
