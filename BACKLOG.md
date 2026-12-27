@@ -1,3 +1,7 @@
+> **Superseded on 2026-12-26.** The task list is now `docs/studio/WORK_PLAN.md`.
+> Each item below is mapped to a Studio milestone, or marked dropped, in the
+> table at the end of that file. This file is kept for history.
+
 # Personal DJ — Road to Publishable
 
 Branch `feat/v2-backend-spike` has full v2 backend + manual mode + UI. PR into main pending.
