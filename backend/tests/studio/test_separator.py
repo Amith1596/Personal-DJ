@@ -1,10 +1,12 @@
 import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from app.studio import separator as sep
 from app.studio.separators import DemucsMlx, DemucsTorch
+from app.studio.separators import demucs_worker as worker
 
 
 class Fake:
@@ -72,25 +74,32 @@ def test_demucs_runs_in_its_own_process(adapter, monkeypatch, tmp_path):
 
 
 def test_demucs_reports_the_last_error_line(monkeypatch, tmp_path):
-    tries = []
-
     def fail(command, **_):
-        tries.append(1)
         raise subprocess.CalledProcessError(1, command, stderr="trace\nout of memory\n")
 
     monkeypatch.setattr(subprocess, "run", fail)
     with pytest.raises(sep.SeparationError, match="Splitting failed: out of memory"):
         DemucsTorch().separate(Path("a.mp3"), tmp_path)
-    assert len(tries) == 2
 
 
-def test_demucs_survives_one_gpu_timeout(monkeypatch, tmp_path):
-    tries = []
+@pytest.mark.parametrize("seconds", [10, 28, 30, 31, 95.3])
+def test_pieces_join_without_a_seam(seconds):
+    audio = np.random.default_rng(0).normal(size=(2, int(seconds * worker.RATE))).astype(np.float32)
+    out = worker.in_pieces(audio, lambda piece: {"vocals": piece * 0.25, "other": piece * 0.75})
+    assert np.abs(out["vocals"] + out["other"] - audio).max() < 1e-5
 
-    def flaky(command, **_):
-        tries.append(1)
-        if len(tries) == 1:
-            raise subprocess.CalledProcessError(1, command, stderr="GPU Timeout")
 
-    monkeypatch.setattr(subprocess, "run", flaky)
-    assert "vocals" in DemucsMlx().separate(Path("a.mp3"), tmp_path)
+def test_one_gpu_timeout_is_survived_but_not_three(monkeypatch):
+    monkeypatch.setattr(worker.time, "sleep", lambda _: None)
+    failures = [RuntimeError("GPU Timeout")]
+
+    def flaky(piece):
+        if failures:
+            raise failures.pop()
+        return {"vocals": piece}
+
+    audio = np.ones((2, worker.RATE), dtype=np.float32)
+    assert worker.in_pieces(audio, flaky)["vocals"].shape == audio.shape
+    failures.extend([RuntimeError("GPU Timeout")] * 3)
+    with pytest.raises(RuntimeError):
+        worker.in_pieces(audio, flaky)

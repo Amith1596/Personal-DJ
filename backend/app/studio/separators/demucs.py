@@ -16,9 +16,6 @@ from ..separator import SeparationError
 
 WORKER = Path(__file__).with_name("demucs_worker.py")
 TIMEOUT_SECONDS = 30 * 60
-# The GPU driver can time out when the machine is short on memory. Seen on
-# 2026-12-27 on an 8 GB M1. A second run normally succeeds.
-ATTEMPTS = 2
 
 
 class _Demucs:
@@ -36,19 +33,15 @@ class _Demucs:
     def separate(self, src: Path, out_dir: Path) -> dict[str, Path]:
         command = [sys.executable, str(WORKER), self.backend, self.model, str(src), str(out_dir)]
         env = {"DEMUCS_MLX_CACHE_DIR": str(DEFAULT_ROOT / "models"), **os.environ}
-        for attempt in range(ATTEMPTS):
-            try:
-                subprocess.run(
-                    command, check=True, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=env
-                )
-                break
-            except subprocess.TimeoutExpired:
-                raise SeparationError("Splitting this song took too long and was stopped.") from None
-            except subprocess.CalledProcessError as error:
-                if attempt + 1 < ATTEMPTS:
-                    continue
-                last = (error.stderr or "").strip().splitlines()[-1:] or ["no details"]
-                raise SeparationError(f"Splitting failed: {last[0]}") from error
+        try:
+            subprocess.run(
+                command, check=True, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, env=env
+            )
+        except subprocess.TimeoutExpired:
+            raise SeparationError("Splitting this song took too long and was stopped.") from None
+        except subprocess.CalledProcessError as error:
+            last = (error.stderr or "").strip().splitlines()[-1:] or ["no details"]
+            raise SeparationError(f"Splitting failed: {last[0]}") from error
         return {layer: out_dir / f"{layer}.flac" for layer in self.layers}
 
 
