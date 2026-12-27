@@ -5,8 +5,11 @@ Versions follow semantic versioning. Studio milestones are tagged
 
 ## Unreleased
 
-- Studio foundations: unit, engine and browser tests in CI, and an empty
-  page at `/studio`.
+- Studio at `/studio`: split songs into vocals, melody, bass and drums, drag
+  parts onto a timeline, matched in tempo and key, and export a WAV. Runs on
+  synthesised demo songs without the engine.
+- `pnpm studio` starts the engine and the web app together.
+- Unit, engine and browser tests in CI.
 - Next.js 15.5.31, for critical security advisories.
 
 ## v1.1.0
