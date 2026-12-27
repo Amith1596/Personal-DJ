@@ -213,6 +213,13 @@ amber for 2, red for 3 or more. On drop, a shift of 1 or 2 semitones is
 applied automatically when it brings the distance to 0 or 1. Drum layers
 show no cue.
 
+**Loops and bridges (Open, M5).** A loop is a note pattern rendered once to
+audio, then treated as an ordinary clip, so preview and export stay identical.
+The working test lives on `spike/make-a-loop`. What it measured on 2026-12-27:
+rendered kicks land within 3 ms of both songs' beats. On four real songs tempo
+was consistent, but beat 1 of the bar was inconsistent in 5 of 8 checks. The
+interface therefore needs a way to shift the beat grid by hand.
+
 ## 6. Coach rules (v1 set)
 
 Each rule is a pure function `(project) => Finding[]` in

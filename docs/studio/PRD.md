@@ -76,7 +76,8 @@ no backend. Must be able to try the timeline within 30 seconds.
 
 - Live performance with decks, controllers or real-time stems.
 - Streaming-service libraries. Local files only.
-- Generating music (bridges, risers, vocals). Samples may be added later.
+- Generating audio with a model (AI vocals, full songs). Loops written as note
+  patterns and a pick-from sound catalogue are in scope from M5.
 - Hosting user audio on a server. Audio stays on the user's machine.
 - Writing a native rekordbox or Engine DJ USB database in the first release.
 - A paid in-app language model. The assistant is rule-based in v1.
@@ -122,6 +123,13 @@ One screen with a timeline. Time runs left to right in bars and beats.
    a location, a reason and a one-click fix.
 7. **Two exports.** "Play it" renders one audio file. "Perform it" exports
    the songs with a cue sheet of every move, in order, with bar numbers.
+
+8. **Loops and sounds.** Tap a beat on pads or start from a preset, then drop
+   the loop on the timeline as a clip. A catalogue holds synths, basses,
+   effects and one-shot sounds, loaded only when picked. Loops can also be
+   developed by Claude Code on the owner's machine, with no API key.
+9. **Bridges.** Where two songs do not mix well, the app measures the tempo,
+   key and loudness difference and offers a beat that connects them.
 
 **Demo mode.** With no engine running, the site loads a bundled project made
 from openly licensed audio with stems already separated, so every
