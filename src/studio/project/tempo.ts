@@ -29,7 +29,7 @@ export function bpmAt(map: TempoPoint[], beat: number): number {
 }
 
 /** How long a clip sounds on the timeline. */
-export const clipSeconds = (c: Clip) => (c.srcEndSec - c.srcStartSec) / c.stretch;
+export const clipSeconds = (c: Pick<Clip, 'srcStartSec' | 'srcEndSec' | 'stretch'>) => (c.srcEndSec - c.srcStartSec) / c.stretch;
 
 export function clipEndBeat(map: TempoPoint[], c: Clip): number {
   return secToBeat(map, beatToSec(map, c.startBeat) + clipSeconds(c));
