@@ -22,7 +22,6 @@ async function exportSet(page: Page) {
 
 test('the demo opens without the engine, plays and solos', async ({ page }) => {
   const problems = await open(page);
-  await expect(page.getByText('The engine is not running')).toBeVisible();
   for (const layer of ['vocals', 'melody', 'bass', 'drums']) {
     const solo = page.getByRole('button', { name: `Solo ${layer} of Sunrise (demo)` });
     await solo.click();

@@ -1,6 +1,6 @@
 import { cueFor, keyDistance, resolvingShift, transpose, type KeyCue } from './key';
 import { beatToSec, bpmAt, clipEndBeat, fitOf, matchStretch, MAX_STRETCH, secToBeat } from './tempo';
-import { TONAL, type Clip, type LayerName, type Project, type Track } from './types';
+import { NO_FX, TONAL, type Clip, type ClipFx, type LayerName, type Project, type Track } from './types';
 
 /** Every edit takes a project and returns a new one. Nothing here touches audio. */
 
@@ -36,7 +36,7 @@ export function snapStart(p: Project, clip: Clip, wanted: number, every: 1 | 4 =
 
 function fitTempo(p: Project, clip: Clip): Clip {
   const track = trackOf(p, clip.trackId);
-  if (!track) return clip;
+  if (!track || track.kind === 'sound') return { ...clip, stretch: 1 };
   const bpm = localBpm(track, clip.srcStartSec, clip.srcEndSec);
   const stretch = matchStretch(bpm, bpmAt(p.tempoMap, Math.max(0, clip.startBeat)));
   // Below 0.005% nobody can hear it, and skipping it saves a bake.
@@ -47,7 +47,7 @@ function fitTempo(p: Project, clip: Clip): Clip {
 /** True when a clip could not be brought to the set's tempo within 20%. */
 export function offTempo(p: Project, clip: Clip): boolean {
   const track = trackOf(p, clip.trackId);
-  if (!track) return false;
+  if (!track || track.kind === 'sound') return false;
   const wanted = matchStretch(localBpm(track, clip.srcStartSec, clip.srcEndSec), bpmAt(p.tempoMap, clip.startBeat));
   return Math.abs(wanted / clip.stretch - 1) > 0.005;
 }
@@ -129,7 +129,7 @@ const newClip = (id: string, trackId: string, layer: LayerName, from: number, to
 
 /** The first song on the timeline sets the tempo of the set. */
 function withTempoFrom(p: Project, track: Track, from: number, to: number): Project {
-  return p.clips.length ? p : { ...p, tempoMap: [{ beat: 0, bpm: localBpm(track, from, to) }] };
+  return p.clips.length || track.kind === 'sound' ? p : { ...p, tempoMap: [{ beat: 0, bpm: localBpm(track, from, to) }] };
 }
 
 /** Put a whole song on the timeline, all layers together, on a bar line. */
@@ -137,7 +137,9 @@ export function addSong(p: Project, trackId: string, beat = endOfSet(p), makeId:
   const track = trackOf(p, trackId);
   if (!track?.layers.length) return p;
   const set = withTempoFrom(p, track, 0, track.durationSec);
-  const clips = track.layers.map((layer) => settle(set, newClip(makeId(), trackId, layer, 0, track.durationSec), beat, false, 4));
+  // Once a song is split its parts replace the whole.
+  const parts = track.layers.filter((l) => l !== 'mix');
+  const clips = (parts.length ? parts : track.layers).map((layer) => settle(set, newClip(makeId(), trackId, layer, 0, track.durationSec), beat, false, 4));
   // Layers of one song must move in key together, or the song clashes with itself.
   const shift = clips.find((c) => c.pitchSemitones)?.pitchSemitones ?? 0;
   const together = clips.map((c) => (TONAL.includes(c.layer) ? { ...c, pitchSemitones: shift } : c));
@@ -179,6 +181,50 @@ export function trimClip(p: Project, id: string, edge: 'start' | 'end', beat: nu
   if (Math.abs(from - clip.srcStartSec) < EPS) return p;
   const startBeat = secToBeat(map, startSec + (from - clip.srcStartSec) / clip.stretch);
   return replaceClip(p, { ...clip, srcStartSec: from, startBeat: Math.max(0, startBeat) });
+}
+
+/** Volume, pitch and fades of one clip. */
+export function tweakClip(p: Project, id: string, change: Partial<Pick<Clip, 'gainDb' | 'pitchSemitones'>> & { fx?: Partial<ClipFx> }): Project {
+  const clip = p.clips.find((c) => c.id === id);
+  if (!clip) return p;
+  const { fx, ...rest } = change;
+  return replaceClip(p, { ...clip, ...rest, ...(fx ? { fx: { ...(clip.fx ?? NO_FX), ...fx } } : {}) });
+}
+
+/** Put a copy of a clip straight after it. */
+export function repeatClip(p: Project, id: string, copyId: string = crypto.randomUUID()): Project {
+  const clip = p.clips.find((c) => c.id === id);
+  return clip ? { ...p, clips: [...p.clips, { ...clip, id: copyId, startBeat: clipEndBeat(p.tempoMap, clip) }] } : p;
+}
+
+/** Cut a clip in two at a beat of the set. */
+export function splitClip(p: Project, id: string, beat: number, newId: string = crypto.randomUUID()): Project {
+  const clip = p.clips.find((c) => c.id === id);
+  if (!clip) return p;
+  const src = clip.srcStartSec + (beatToSec(p.tempoMap, beat) - beatToSec(p.tempoMap, clip.startBeat)) * clip.stretch;
+  if (src < clip.srcStartSec + MIN_CLIP_SEC || src > clip.srcEndSec - MIN_CLIP_SEC) return p;
+  const fx = clip.fx ?? NO_FX;
+  const left = { ...clip, srcEndSec: src, ...(clip.fx ? { fx: { ...fx, fadeOutBeats: 0 } } : {}) };
+  const right = { ...clip, id: newId, srcStartSec: src, startBeat: beat, ...(clip.fx ? { fx: { ...fx, fadeInBeats: 0 } } : {}) };
+  return { ...p, clips: p.clips.flatMap((c) => (c.id === id ? [left, right] : [c])) };
+}
+
+/** Swap in a new version of a loop. Every copy on the timeline follows. */
+export function replaceLoop(p: Project, loop: Track): Project {
+  const next = addTrack(p, loop);
+  return { ...next, clips: next.clips.map((c) => (c.trackId === loop.id ? fitTempo(next, { ...c, srcStartSec: 0, srcEndSec: loop.durationSec }) : c)) };
+}
+
+/** Read a song as twice or half as fast. Its beats are doubled or thinned to match. */
+export function scaleTempo(p: Project, trackId: string, by: 'double' | 'half'): Project {
+  const track = trackOf(p, trackId);
+  if (!track || track.beats.length < 8 || (by === 'double' ? track.bpm > 110 : track.bpm < 100)) return p;
+  const first = Math.max(0, track.beats.findIndex((b) => Math.abs(b - track.downbeats[0]) < 0.01));
+  const beats = by === 'half' ? track.beats.filter((_, i) => (i - first) % 2 === 0)
+    : track.beats.flatMap((b, i) => (i + 1 < track.beats.length ? [b, (b + track.beats[i + 1]) / 2] : [b]));
+  const start = beats.findIndex((b) => Math.abs(b - track.downbeats[0]) < 0.01);
+  const fixed = { ...track, bpm: by === 'half' ? track.bpm / 2 : track.bpm * 2, beats, downbeats: beats.filter((_, i) => i >= start && (i - start) % 4 === 0) };
+  return { ...addTrack(p, fixed), overrides: [...p.overrides.filter((o) => o.trackId !== trackId || o.field !== 'bpm'), { trackId, field: 'bpm', value: fixed.bpm }] };
 }
 
 export const removeClip = (p: Project, id: string): Project =>

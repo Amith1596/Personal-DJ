@@ -18,7 +18,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** The engine only serves pages opened on the same computer, so a public page never looks for it. */
+export const canHaveEngine = (): boolean => ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname ?? 'localhost');
+
 export async function engineState(): Promise<EngineState> {
+  if (!canHaveEngine()) return { running: false, separator: null };
   try {
     const health = await call<{ separator: string | null; problem?: string }>('/health', { signal: AbortSignal.timeout(2500) });
     return { running: true, separator: health.separator, problem: health.problem };
@@ -54,7 +58,8 @@ export function stemUrl(contentHash: string, layer: string): string {
   return contentHash.startsWith(DEMO) ? `/studio-demo/${contentHash}-${layer}.flac` : `${BASE}/stems/${contentHash}/${layer}`;
 }
 
-export const isDemo = (track: Track) => track.contentHash.startsWith(DEMO);
+export const isDemoHash = (hash: string) => hash.startsWith(DEMO);
+export const isDemo = (track: Track) => isDemoHash(track.contentHash);
 
 export async function demoTracks(): Promise<Track[]> {
   return (await fetch('/studio-demo/songs.json')).json();

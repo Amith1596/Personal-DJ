@@ -1,8 +1,9 @@
 /** The project document. The contract between the UI, the audio engine and the coach. */
 
-export const LAYERS = ['vocals', 'melody', 'bass', 'drums', 'kick', 'snare', 'hats'] as const;
+/** `mix` is a whole song that has not been split. `loop` and `sound` are made or added in Studio. */
+export const LAYERS = ['mix', 'vocals', 'melody', 'bass', 'drums', 'kick', 'snare', 'hats', 'loop', 'sound'] as const;
 export type LayerName = (typeof LAYERS)[number];
-export const TONAL: readonly LayerName[] = ['vocals', 'melody', 'bass'];
+export const TONAL: readonly LayerName[] = ['mix', 'vocals', 'melody', 'bass'];
 
 export type SectionLabel = 'intro' | 'verse' | 'chorus' | 'drop' | 'bridge' | 'outro';
 export type Section = { label: SectionLabel; startSec: number; endSec: number };
@@ -19,7 +20,32 @@ export type Track = {
   downbeats: number[];
   sections: Section[];
   layers: LayerName[];
+  /** Missing means a song. */
+  kind?: 'song' | 'loop' | 'sound';
+  /** The steps behind a loop made in Studio, so it can be opened again. */
+  beat?: Beat;
 };
+
+/** A step pattern. Steps are 16ths, counted from 0. */
+export type Beat = {
+  bpm: number;
+  bars: number;
+  hits: Record<string, number[]>;
+  bass: 'sub' | '808' | 'growl';
+  tune: 'pluck' | 'synth' | 'bell';
+  /** 0 is straight, 1 is a full triplet swing. */
+  swing: number;
+  /** Echo and room, 0 to 1. */
+  space: number;
+};
+
+export type ClipFx = {
+  fadeInBeats: number;
+  fadeOutBeats: number;
+  in: 'fade' | 'filter' | 'bassSwap';
+  out: 'fade' | 'filter' | 'bassSwap' | 'echo';
+};
+export const NO_FX: ClipFx = { fadeInBeats: 0, fadeOutBeats: 0, in: 'fade', out: 'fade' };
 
 export type Clip = {
   id: string;
@@ -34,6 +60,7 @@ export type Clip = {
   gainDb: number;
   lane: number;
   muted: boolean;
+  fx?: ClipFx;
 };
 
 /** The set plays at `bpm` from `beat` until the next point. */

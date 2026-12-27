@@ -19,9 +19,19 @@ Python virtual environment, which ESLint now skips.
 | M2 Walking skeleton | In review |
 | M3 Drag, snap, overlay | In review |
 | M4 Squeeze | Not started |
-| M5 Transitions and export | Not started |
+| M5 Transitions and export | Part built: four transitions, clip effects, beat maker, sound catalogue |
 | M6 Coach | Not started |
 | M7 Public | Not started |
+
+## Added on 2026-12-27, at the owner's request
+
+- `/` has a large song picker with drag and drop. The small browser file
+  field was easy to miss, and the box under it did nothing when clicked.
+- Studio works without the engine. Songs are analysed in the browser and
+  placed whole. The engine adds splitting into parts.
+- Beats, sounds, clip effects and transitions were pulled forward from M5.
+  All sounds are calculated in code, so there are no samples or licences.
+- Still open in M5: tempo changes inside a set, MP3 export and a project file.
 
 ## M0 Foundations
 

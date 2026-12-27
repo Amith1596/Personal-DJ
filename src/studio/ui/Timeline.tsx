@@ -48,10 +48,20 @@ export function Timeline(p: Props) {
 
   useEffect(() => {
     const place = (beat: number) => { if (head.current) head.current.style.transform = `translateX(${LABEL + beat * px}px)`; };
+    /** Turn the page when the playhead leaves the view. */
+    const follow = (beat: number) => {
+      const box = area.current;
+      if (!box) return;
+      const x = beat * px, wide = box.clientWidth - LABEL;
+      if (x < box.scrollLeft || x > box.scrollLeft + wide - 40) box.scrollLeft = Math.max(0, x - wide * 0.15);
+    };
     place(p.headBeat);
+    follow(p.headBeat);
     if (!p.playing) return;
     let frame = requestAnimationFrame(function tick() {
-      place(secToBeat(project.tempoMap, player.position()));
+      const beat = secToBeat(project.tempoMap, player.position());
+      place(beat);
+      if (!area.current?.matches(':active')) follow(beat);
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
@@ -137,7 +147,7 @@ export function Timeline(p: Props) {
 
         {!rows.length && (
           <p className="p-10 text-[var(--text-secondary)]" style={{ marginLeft: LABEL }}>
-            Pick a song on the left and press “Add whole song”, or drag one of its parts here.
+            Add a song on the left and press “Add to set”. Beats and sounds can go here too.
           </p>
         )}
 
@@ -248,7 +258,7 @@ function ClipView(p: ClipProps) {
       }}
     >
       <Waveform player={p.player} hash={p.hash} layer={clip.layer} from={clip.srcStartSec} to={clip.srcEndSec} width={(end - clip.startBeat) * px} color={color} />
-      {track.sections.filter((s) => s.endSec > clip.srcStartSec + 0.05 && s.startSec < clip.srcEndSec - 0.05).map((s, i) => {
+      {(track.kind ?? 'song') === 'song' && track.sections.filter((s) => s.endSec > clip.srcStartSec + 0.05 && s.startSec < clip.srcEndSec - 0.05).map((s, i) => {
         const from = Math.max(s.startSec, clip.srcStartSec);
         const to = Math.min(s.endSec, clip.srcEndSec);
         return (

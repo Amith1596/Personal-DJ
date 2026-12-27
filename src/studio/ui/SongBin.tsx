@@ -1,5 +1,6 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { AUDIO_FILES } from '../engine/listen';
 import type { PartRef } from '../project/edit';
 import type { Project, Track } from '../project/types';
 import { button, LAYER } from './theme';
@@ -11,48 +12,48 @@ type Props = {
   work: Record<string, Work>;
   busy: string | null;
   engineRunning: boolean | null;
+  /** Only a page opened on the owner's computer can reach the engine. */
+  canSplit: boolean;
   onFiles: (files: File[]) => void;
   onAddSong: (track: Track) => void;
   onAddPart: (part: PartRef) => void;
   onGrabPart: (part: PartRef, event: React.PointerEvent) => void;
+  onScale: (track: Track, by: 'half' | 'double') => void;
+  onSplit: (track: Track) => void;
   onShiftBeat: (track: Track, by: 'half' | 'one') => void;
-  onRetry: (track: Track) => void;
   onRemove: (track: Track) => void;
 };
 
 export function SongBin(p: Props) {
   const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
+  const songs = p.project.tracks.filter((t) => (t.kind ?? 'song') === 'song');
   return (
-    <aside
-      className={`flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3 ${over ? 'border-[var(--primary)] bg-[var(--bg-input)]' : 'border-[var(--border-subtle)]'}`}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => { e.preventDefault(); setOver(false); p.onFiles([...e.dataTransfer.files]); }}
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Songs</h2>
-        <button className={button} disabled={!p.engineRunning} onClick={() => input.current?.click()}>Add songs</button>
-        <input
-          ref={input} type="file" accept="audio/*" multiple hidden aria-label="Song files"
-          onChange={(e) => { p.onFiles([...(e.target.files ?? [])]); e.target.value = ''; }}
-        />
-      </div>
-      {p.engineRunning === false && (
-        <p className="rounded-md border border-[var(--warning)] p-2 text-xs">
-          The engine is not running, so your own songs cannot be split. The demo songs still work.
+    <>
+      <button className="flex flex-col items-center rounded-xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--bg-input)] px-3 py-4 hover:border-[var(--primary)]" onClick={() => input.current?.click()}>
+        <span className="font-semibold">Add songs</span>
+        <span className="text-xs text-[var(--text-muted)]">or drop files here</span>
+      </button>
+      <input
+        ref={input} type="file" accept={AUDIO_FILES} multiple hidden aria-label="Song files"
+        onChange={(e) => { p.onFiles([...(e.target.files ?? [])]); e.target.value = ''; }}
+      />
+      <p className="text-xs text-[var(--text-muted)]">Your songs stay on this computer. Nothing is uploaded.</p>
+      {p.busy && <p className="text-sm text-[var(--text-secondary)]">{p.busy}</p>}
+      {songs.map((track) => <SongCard key={track.id} {...p} track={track} job={p.work[track.id]} />)}
+      {p.engineRunning === false && songs.some((t) => t.layers.length === 1) && (
+        <p className="rounded-md border border-[var(--border-strong)] p-2 text-xs text-[var(--text-secondary)]">
+          {p.canSplit ? 'To split songs into vocals, drums, bass and melody, start the engine with pnpm studio.' : 'Splitting songs into vocals, drums, bass and melody only works when Studio runs on your own computer.'}
         </p>
       )}
-      {p.busy && <p className="text-sm text-[var(--text-secondary)]">{p.busy}</p>}
-      {p.project.tracks.map((track) => (
-        <SongCard key={track.id} {...p} track={track} job={p.work[track.id]} />
-      ))}
-    </aside>
+    </>
   );
 }
 
-function SongCard({ track, job, onAddSong, onAddPart, onGrabPart, onShiftBeat, onRetry, onRemove }: Props & { track: Track; job?: Work }) {
+const fix = 'rounded border border-[var(--border-strong)] px-1.5 py-0.5 hover:text-white';
+
+function SongCard({ track, job, onAddSong, onAddPart, onGrabPart, onShiftBeat, onScale, onSplit, onRemove, engineRunning }: Props & { track: Track; job?: Work }) {
   const ready = track.layers.length > 0;
+  const parts = track.layers.filter((l) => l !== 'mix');
   return (
     <section aria-label={track.title} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3">
       <div className="flex items-start justify-between gap-2">
@@ -64,9 +65,9 @@ function SongCard({ track, job, onAddSong, onAddPart, onGrabPart, onShiftBeat, o
       </p>
       {ready ? (
         <>
-          <button className={`${button} mb-2 w-full`} onClick={() => onAddSong(track)}>Add whole song</button>
-          <p className="mb-1 text-xs text-[var(--text-muted)]">Or drag one part onto the timeline</p>
-          {track.layers.map((layer) => (
+          <button className={`${button} mb-2 w-full`} onClick={() => onAddSong(track)}>Add to set</button>
+          <p className="mb-1 text-xs text-[var(--text-muted)]">{parts.length ? 'Or drag one part onto the timeline' : 'Or drag one section onto the timeline'}</p>
+          {(parts.length ? parts : track.layers).map((layer) => (
             <div key={layer} className="mb-1 flex items-center gap-1">
               <span className="w-12 text-xs" style={{ color: LAYER[layer].color }}>{LAYER[layer].name}</span>
               <div className="flex flex-1 gap-px">
@@ -89,16 +90,23 @@ function SongCard({ track, job, onAddSong, onAddPart, onGrabPart, onShiftBeat, o
               </div>
             </div>
           ))}
-          <div className="mt-2 flex items-center gap-1 text-xs text-[var(--text-muted)]">
-            Beat off?
-            <button className="rounded border border-[var(--border-strong)] px-1.5 hover:text-white" aria-label={`Shift ${track.title} by half a beat`} onClick={() => onShiftBeat(track, 'half')}>Half a beat</button>
-            <button className="rounded border border-[var(--border-strong)] px-1.5 hover:text-white" aria-label={`Move beat 1 of ${track.title}`} onClick={() => onShiftBeat(track, 'one')}>Move beat 1</button>
-          </div>
+          <details className="mt-2 text-xs text-[var(--text-secondary)]">
+            <summary className="cursor-pointer">Beat sounds off?</summary>
+            <div className="mt-1 flex flex-wrap gap-1">
+              <button className={fix} aria-label={`Shift ${track.title} by half a beat`} onClick={() => onShiftBeat(track, 'half')}>Half a beat</button>
+              <button className={fix} aria-label={`Move beat 1 of ${track.title}`} onClick={() => onShiftBeat(track, 'one')}>Move beat 1</button>
+              {track.bpm <= 110 && <button className={fix} aria-label={`Read ${track.title} at double speed`} onClick={() => onScale(track, 'double')}>Double speed</button>}
+              {track.bpm >= 100 && <button className={fix} aria-label={`Read ${track.title} at half speed`} onClick={() => onScale(track, 'half')}>Half speed</button>}
+            </div>
+          </details>
+          {job?.state === 'failed' && <p className="mt-2 text-xs text-[var(--error)]">{job.error}</p>}
+          {!parts.length && job && job.state !== 'failed' && <p className="mt-2 text-xs text-[var(--text-secondary)]">{job.state === 'queued' ? 'Waiting to be split' : 'Splitting into parts. You can use the song meanwhile.'}</p>}
+          {!parts.length && engineRunning && (!job || job.state === 'failed') && <button className={`${button} mt-2 w-full`} onClick={() => onSplit(track)}>Split into parts</button>}
         </>
       ) : job?.state === 'failed' ? (
         <div className="text-xs">
           <p className="mb-2 text-[var(--error)]">{job.error}</p>
-          <button className={button} onClick={() => onRetry(track)}>Try again</button>
+          <button className={button} onClick={() => onSplit(track)}>Try again</button>
         </div>
       ) : (
         <p className="text-xs text-[var(--text-secondary)]">
