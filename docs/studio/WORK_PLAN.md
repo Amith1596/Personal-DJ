@@ -7,13 +7,14 @@ passed its exit check.
 
 Baseline measured on 2026-12-26 at commit `9ae5101` (tag `v1.1.0`):
 type check passes, 118 backend tests pass, the live site returns HTTP 200,
-and `pnpm lint` fails locally with a missing ESLint plugin.
+and `pnpm lint` fails locally. The cause was third-party scripts inside the
+Python virtual environment, which ESLint now skips.
 
 ## Status
 
 | Milestone | State |
 |---|---|
-| M0 Foundations | Not started |
+| M0 Foundations | In review |
 | M1 Separation decision | Not started |
 | M2 Walking skeleton | Not started |
 | M3 Drag, snap, overlay | Not started |
@@ -26,23 +27,23 @@ and `pnpm lint` fails locally with a missing ESLint plugin.
 
 Goal: a safety net exists before any product code is written.
 
-- [ ] Fix local lint (`pnpm install`, confirm `pnpm lint` passes). If the
+- [x] Fix local lint (`pnpm install`, confirm `pnpm lint` passes). If the
       plugin is missing from `package.json`, add it.
-- [ ] Add Vitest. First tests cover `src/lib/analysis/snapToBeat.ts`.
-- [ ] Add Playwright. First test is the v1 smoke test: `/` renders the
+- [x] Add Vitest. First tests cover `src/lib/analysis/snapToBeat.ts`.
+- [x] Add Playwright. First test is the v1 smoke test: `/` renders the
       uploader and both upload cards are present.
-- [ ] Add `backend/requirements-test.txt` with only what the mocked tests
+- [x] Add `backend/requirements-test.txt` with only what the mocked tests
       import. Confirm the 118 tests pass in a clean virtual environment.
-- [ ] Extend `.github/workflows/ci.yml`: jobs `web` (typecheck, lint, unit,
+- [x] Extend `.github/workflows/ci.yml`: jobs `web` (typecheck, lint, unit,
       build), `engine` (pytest), `e2e` (Playwright against a production
       build). All three required on PRs.
-- [ ] Use `pnpm i --frozen-lockfile` in CI.
-- [ ] Update `.github/pull_request_template.md` to the checklist in
+- [x] Use `pnpm i --frozen-lockfile` in CI.
+- [x] Update `.github/pull_request_template.md` to the checklist in
       `CONTRIBUTING.md`.
-- [ ] Add `CHANGELOG.md` with entries for `v1.0.0` and `v1.1.0`.
-- [ ] Add `src/app/studio/page.tsx` as an empty shell with a one-line
+- [x] Add `CHANGELOG.md` with entries for `v1.0.0` and `v1.1.0`.
+- [x] Add `src/app/studio/page.tsx` as an empty shell with a one-line
       description, plus a Playwright test that it renders.
-- [ ] Add `docs/studio/decisions/README.md` with the decision record format.
+- [x] Add `docs/studio/decisions/README.md` with the decision record format.
 
 Exit check: CI is green on a PR with all three jobs. The Vercel preview of
 that PR shows `/` unchanged and `/studio` reachable.
