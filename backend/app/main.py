@@ -16,6 +16,7 @@ from app.models.schemas import (
     MixStatusResponse,
     TransitionPreviewRequest,
 )
+from app.studio.routes import router as studio_router
 
 # In-memory job store (replace with DB in production)
 jobs: dict[str, dict] = {}
@@ -45,6 +46,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(studio_router)
 
 
 @app.get("/health", response_model=HealthResponse)
