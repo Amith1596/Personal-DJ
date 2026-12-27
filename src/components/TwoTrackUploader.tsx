@@ -1,5 +1,6 @@
 'use client';
 
+import SongPicker from './SongPicker';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import RegionsPlugin, { type Region } from 'wavesurfer.js/dist/plugins/regions.js';
@@ -467,13 +468,7 @@ export default function TwoTrackUploader() {
               )}
             </div>
 
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={(e) => setFileA(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm text-[var(--text-secondary)] file:rounded-lg file:border file:border-[var(--border-subtle)] file:bg-[var(--bg-input)] file:text-[var(--text-secondary)] hover:file:bg-[var(--border-subtle)]"
-            />
-            {fileA && <div className="truncate text-xs text-[var(--text-muted)]">{fileA.name}</div>}
+            <SongPicker label="Song for Track A" file={fileA} onFile={setFileA} />
 
             {/* Waveform with timeline */}
             <div ref={waveARef} className="mt-2 rounded-lg bg-[var(--bg-input)] p-2" />
@@ -558,13 +553,7 @@ export default function TwoTrackUploader() {
               )}
             </div>
 
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={(e) => setFileB(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm text-[var(--text-secondary)] file:rounded-lg file:border file:border-[var(--border-subtle)] file:bg-[var(--bg-input)] file:text-[var(--text-secondary)] hover:file:bg-[var(--border-subtle)]"
-            />
-            {fileB && <div className="truncate text-xs text-[var(--text-muted)]">{fileB.name}</div>}
+            <SongPicker label="Song for Track B" file={fileB} onFile={setFileB} />
 
             {/* Waveform with timeline */}
             <div ref={waveBRef} className="mt-2 rounded-lg bg-[var(--bg-input)] p-2" />

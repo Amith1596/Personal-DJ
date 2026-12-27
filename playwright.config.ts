@@ -13,9 +13,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
     viewport: { width: 1280, height: 800 },
     serviceWorkers: 'block',
-    // CI installs Playwright's own Chromium. Locally the installed Chrome is used.
-    channel: process.env.CI ? undefined : 'chrome',
-    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+    // Uses Playwright's own browser, never the installed Chrome: starting several
+    // hidden copies of that can crash and show the owner a crash report.
+    // STUDIO_TEST_BROWSER points at another Chromium if that one is not installed.
+    launchOptions: { executablePath: process.env.STUDIO_TEST_BROWSER || undefined, args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   webServer: {
     command: `pnpm start -p ${port}`,
